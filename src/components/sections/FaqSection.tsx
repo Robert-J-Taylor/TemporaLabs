@@ -197,7 +197,7 @@ export default function FaqSection() {
                   </span>
                 </h2>
                 <p className="text-base md:text-lg text-tem-neutral-muted mb-8 leading-relaxed">
-                  Get answers to common questions about Tempora's autonomous treasury infrastructure, risk management, and integration capabilities.
+                  Get answers to common questions about Tempora&apos;s autonomous treasury infrastructure, risk management, and integration capabilities.
                 </p>
                 <button className="px-6 py-3 bg-tem-accent-deep text-white font-semibold rounded-lg hover:bg-tem-accent-deep/90 transition-colors duration-200">
                   Contact Us

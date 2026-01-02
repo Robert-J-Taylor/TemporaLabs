@@ -104,7 +104,7 @@ export default function RoadmapFaqBridge() {
         <div className="space-y-4 md:space-y-5">
           {/* Section Label */}
           <div className="text-xs font-semibold text-tem-neutral-muted tracking-wider uppercase">
-            WHAT'S NEXT
+            WHAT&apos;S NEXT
           </div>
 
           {/* Headline */}
