@@ -20,7 +20,7 @@ const faqData: FAQItem[] = [
   },
   {
     question: 'Is Tempora non-custodial?',
-    answer: 'Yes. Tempora is non-custodial by design. You retain full control of funds at all times. Tempora\'s agents interact with on-chain protocols via permissioned execution, without taking custody of assets.',
+    answer: 'Yes. Tempora is non-custodial by design. You retain full control of funds at all times. Tempora&apos;s agents interact with on-chain protocols via permissioned execution, without taking custody of assets.',
   },
   {
     question: 'How do you manage risk and control autonomous execution?',
