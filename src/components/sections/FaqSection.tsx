@@ -93,9 +93,10 @@ function AccordionItem({ item, isOpen, onToggle, index }: { item: FAQItem; isOpe
                 backfaceVisibility: 'hidden'
               }}
             >
-              <div className="pb-6 pl-6 pr-4 pt-2 text-sm text-slate-700 leading-relaxed border-t border-slate-200/60">
-                {item.answer}
-              </div>
+              <div 
+                className="pb-6 pl-6 pr-4 pt-2 text-sm text-slate-700 leading-relaxed border-t border-slate-200/60"
+                dangerouslySetInnerHTML={{ __html: item.answer }}
+              />
             </motion.div>
           )}
         </AnimatePresence>
