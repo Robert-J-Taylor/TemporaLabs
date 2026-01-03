@@ -104,7 +104,8 @@ export default function RoadmapFaqBridge() {
         <div className="space-y-4 md:space-y-5">
           {/* Section Label */}
           <div className="text-xs font-semibold text-tem-neutral-muted tracking-wider uppercase">
-            WHAT{'\''}S NEXT
+            {/* eslint-disable-next-line react/no-unescaped-entities */}
+            WHAT'S NEXT
           </div>
 
           {/* Headline */}
