@@ -66,8 +66,8 @@ function AccordionItem({ item, isOpen, onToggle, index }: { item: FAQItem; isOpe
               viewBox="0 0 24 24"
             >
               <path
-                strokeLineCap="round"
-                strokeLineJoin="round"
+                strokeLinecap="round"
+                strokeLinejoin="round"
                 strokeWidth={2}
                 d="M12 4v16m8-8H4"
               />
@@ -81,10 +81,9 @@ function AccordionItem({ item, isOpen, onToggle, index }: { item: FAQItem; isOpe
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
-              transition={{ 
-                duration: prefersReducedMotion ? 0 : 0.25, 
-                ease: [0.4, 0, 0.2, 1],
-                layout: false
+              transition={prefersReducedMotion ? { duration: 0 } : { 
+                duration: 0.25, 
+                ease: [0.4, 0, 0.2, 1]
               }}
               className="overflow-hidden"
               style={{ 
