@@ -1,5 +1,80 @@
 // Mock data for dashboard
 
+// -----------------------------------------------------------------------------
+// Portfolio Types (from NodeAI storage - matches Portfolio box schema)
+// -----------------------------------------------------------------------------
+
+export interface PortfolioAllocationItem {
+  name: string;
+  symbol: string;
+  type: 'liquid_token' | 'vault' | string;
+  chain: string;
+  protocol: string;
+  address: string;
+  asset_address: string | null;
+  apy: number;
+  risk_score: number;
+  amount: number;
+  percentage: number;
+  live_balance: number | null;
+  live_balance_raw: string | null;
+  shares: string | null;
+  decimals: number | null;
+  last_tx_hash: string | null;
+  orchestrator_address: string | null;
+}
+
+export interface NodeAIPortfolio {
+  portfolio_id: string;
+  total_amount: number;
+  target_chain: string;
+  liquid_percentage: number;
+  vault_percentage: number;
+  expected_apy: number;
+  risk_score: number;
+  risk_preference: string;
+  created_at: string;
+  allocation: PortfolioAllocationItem[];
+  execution_results: Record<string, any>;
+  weighted_apy: number;
+}
+
+/**
+ * Convert NodeAI Portfolio allocation to Strategy format for display.
+ * Maps the backend portfolio data to the frontend Strategy interface.
+ */
+export function portfolioToStrategies(portfolio: NodeAIPortfolio): Strategy[] {
+  return portfolio.allocation.map((item, index) => ({
+    id: `${index + 1}`,
+    name: item.name,
+    type: mapAllocationType(item.type),
+    allocation: Math.round(item.percentage),
+    apy: parseFloat(item.apy.toFixed(1)),
+    status: 'active' as const, // All allocations from portfolio are active
+  }));
+}
+
+/**
+ * Map backend allocation type to frontend display type.
+ */
+function mapAllocationType(backendType: string): Strategy['type'] {
+  switch (backendType.toLowerCase()) {
+    case 'liquid_token':
+    case 'vault':
+      return 'Stable Yield';
+    case 'liquidity':
+      return 'Liquidity';
+    case 'rwa':
+      return 'RWA';
+    default:
+      return 'Other';
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Activity & Alert Types
+// -----------------------------------------------------------------------------
+
 export interface ActivityLog {
   id: string;
   timestamp: Date;
