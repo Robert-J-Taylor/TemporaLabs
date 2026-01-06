@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
@@ -27,11 +28,14 @@ export default function Navbar() {
       }`}
     >
       <div className="max-w-7xl mx-auto flex items-center justify-between">
-        <div className={`font-semibold text-lg transition-colors duration-300 ${
-          scrolled ? 'text-white' : 'text-white'
-        }`}>
+        <Link 
+          href="/" 
+          className={`font-semibold text-lg transition-colors duration-300 hover:text-tem-accent ${
+            scrolled ? 'text-white' : 'text-white'
+          }`}
+        >
           TemporaLabs
-        </div>
+        </Link>
         <div className="flex items-center gap-6 md:gap-8">
           <div className="hidden md:flex items-center gap-6">
             <a 
@@ -65,9 +69,12 @@ export default function Navbar() {
               Terms
             </a>
           </div>
-          <button className="px-4 py-2 rounded-lg bg-tem-accent text-tem-dark-1 font-semibold text-sm hover:bg-tem-accent-soft transition-colors">
+          <Link 
+            href="/dashboard/overview"
+            className="px-4 py-2 rounded-lg bg-tem-accent text-tem-dark-1 font-semibold text-sm hover:bg-tem-accent-soft transition-colors"
+          >
             APP
-          </button>
+          </Link>
         </div>
       </div>
     </nav>
