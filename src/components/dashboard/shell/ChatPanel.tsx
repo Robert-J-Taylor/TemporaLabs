@@ -51,6 +51,22 @@ type FocusMode = 'normal' | 'chat-focus';
 
 // --- Helper Functions ---
 
+// 0. Base64 to Blob URL (for agent->client media)
+function b64ToBlobUrl(base64: string, mimeType: string): string | null {
+  try {
+    const byteChars = atob(base64);
+    const bytes = new Uint8Array(byteChars.length);
+    for (let i = 0; i < byteChars.length; i++) {
+      bytes[i] = byteChars.charCodeAt(i);
+    }
+    const blob = new Blob([bytes], { type: mimeType || 'application/octet-stream' });
+    return URL.createObjectURL(blob);
+  } catch (e) {
+    console.error('[ChatPanel] b64ToBlobUrl failed:', e);
+    return null;
+  }
+}
+
 // 1. File to Base64
 function readFileAsBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -384,42 +400,134 @@ export default function ChatPanel() {
       return;
     }
 
-    // Ensure content is a string for non-button thoughts
+    // Ensure content is a string for non-button/non-media thoughts
     const content = typeof rawContent === 'object' ? JSON.stringify(rawContent) : String(rawContent || '');
 
-    // Handle Media
-    if (mt.startsWith('image/') || mt.startsWith('audio/') || mt === 'application/pdf') {
-       const isImage = mt.startsWith('image/');
-       console.log('[ChatPanel] Adding media message');
-       setMessages(prev => {
-         const newMessages = [...prev, {
-           id: Date.now().toString() + Math.random(),
-           type: 'agent' as const,
-           content: th.caption || (isImage ? '' : 'Sent a file'),
-           timestamp: new Date(),
-           mediaType: isImage ? 'image' as const : 'document' as const,
-           mimeType: mt,
-           dataUri: `data:${mt};base64,${content}`
-         }];
-         console.log('[ChatPanel] Messages after media add:', newMessages.length);
-         return newMessages;
-       });
-       return;
-    }
-
-    // Handle Text
-    if (content) {
-      console.log('[ChatPanel] Adding text message:', content);
-      setMessages(prev => {
-        const newMessages = [...prev, {
+    // Handle Images - detect by MIME type OR by type field
+    const isImageThought = mt.startsWith('image/') || thoughtType === 'image';
+    if (isImageThought) {
+      const imageMime = mt.startsWith('image/') ? mt : (th.metadata?.message_type || 'image/jpeg');
+      console.log('[ChatPanel] Adding image message:', imageMime);
+      const blobUrl = b64ToBlobUrl(content, imageMime);
+      const imageCaption = th.caption || th.query || th.metadata?.caption || '';
+      if (blobUrl) {
+        setMessages(prev => [...prev, {
           id: Date.now().toString() + Math.random(),
           type: 'agent' as const,
-          content: content,
+          content: imageCaption,
+          timestamp: new Date(),
+          mediaType: 'image' as const,
+          mimeType: imageMime,
+          dataUri: blobUrl
+        }]);
+      } else {
+        // Fallback to data URI if blob fails
+        setMessages(prev => [...prev, {
+          id: Date.now().toString() + Math.random(),
+          type: 'agent' as const,
+          content: imageCaption,
+          timestamp: new Date(),
+          mediaType: 'image' as const,
+          mimeType: imageMime,
+          dataUri: `data:${imageMime};base64,${content}`
+        }]);
+      }
+      return;
+    }
+
+    // Handle Audio - detect by MIME type OR by type field
+    const isAudioThought = mt.startsWith('audio/') || thoughtType === 'audio';
+    if (isAudioThought) {
+      const audioMime = mt.startsWith('audio/') ? mt : (th.metadata?.message_type || 'audio/mpeg');
+      console.log('[ChatPanel] Adding audio message:', audioMime);
+      const blobUrl = b64ToBlobUrl(content, audioMime);
+      const audioCaption = th.caption || th.query || th.metadata?.caption || '';
+      if (blobUrl) {
+        setMessages(prev => [...prev, {
+          id: Date.now().toString() + Math.random(),
+          type: 'agent' as const,
+          content: audioCaption,
+          timestamp: new Date(),
+          mediaType: 'audio' as const,
+          mimeType: audioMime,
+          dataUri: blobUrl
+        }]);
+      } else {
+        setMessages(prev => [...prev, {
+          id: Date.now().toString() + Math.random(),
+          type: 'agent' as const,
+          content: audioCaption,
+          timestamp: new Date(),
+          mediaType: 'audio' as const,
+          mimeType: audioMime,
+          dataUri: `data:${audioMime};base64,${content}`
+        }]);
+      }
+      return;
+    }
+
+    // Handle Documents (PDF, XLS, XLSX) - detect by MIME type OR by type field
+    const DOC_MIMES = [
+      'application/pdf',
+      'application/vnd.ms-excel',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    ];
+    const isDocumentThought = DOC_MIMES.includes(mt) || thoughtType === 'document';
+    if (isDocumentThought) {
+      // Get the actual MIME type - may be in mt or metadata
+      const docMime = DOC_MIMES.includes(mt) ? mt : (th.metadata?.message_type || 'application/pdf');
+      console.log('[ChatPanel] Adding document message:', docMime);
+      const blobUrl = b64ToBlobUrl(content, docMime);
+
+      // Determine filename - check multiple sources
+      let fileName = th.filename || th.fileName || th.metadata?.filename;
+      if (!fileName) {
+        if (docMime === 'application/pdf') fileName = 'document.pdf';
+        else if (docMime === 'application/vnd.ms-excel') fileName = 'workbook.xls';
+        else fileName = 'workbook.xlsx';
+      }
+
+      // Determine file type label
+      let fileTypeLabel = 'FILE';
+      if (docMime === 'application/pdf') fileTypeLabel = 'PDF';
+      else if (docMime === 'application/vnd.ms-excel') fileTypeLabel = 'XLS';
+      else if (docMime === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') fileTypeLabel = 'XLSX';
+
+      // Get caption from multiple sources
+      const caption = th.caption || th.metadata?.caption || '';
+
+      if (blobUrl) {
+        setMessages(prev => [...prev, {
+          id: Date.now().toString() + Math.random(),
+          type: 'agent' as const,
+          content: caption,
+          timestamp: new Date(),
+          mediaType: 'document' as const,
+          mimeType: docMime,
+          dataUri: blobUrl,
+          fileName
+        }]);
+      } else {
+        // Fallback: show filename only (can't create blob)
+        setMessages(prev => [...prev, {
+          id: Date.now().toString() + Math.random(),
+          type: 'agent' as const,
+          content: `[${fileTypeLabel}] ${fileName}`,
           timestamp: new Date()
-        }];
-        console.log('[ChatPanel] Messages after text add:', newMessages.length);
-        return newMessages;
-      });
+        }]);
+      }
+      return;
+    }
+
+    // Handle Text (fallback)
+    if (content) {
+      console.log('[ChatPanel] Adding text message:', content.substring(0, 100));
+      setMessages(prev => [...prev, {
+        id: Date.now().toString() + Math.random(),
+        type: 'agent' as const,
+        content: content,
+        timestamp: new Date()
+      }]);
     } else {
       console.log('[ChatPanel] No content to add from thought');
     }
@@ -597,12 +705,41 @@ export default function ChatPanel() {
                     ${!isUser && !isSystem ? 'bg-tem-dark-3 text-white border border-tem-dark-3 rounded-tl-none' : ''}
                   `}
                 >
-                  {/* Media */}
+                  {/* Media: Images */}
                   {msg.mediaType === 'image' && msg.dataUri && (
-                    <img src={msg.dataUri} alt="upload" className="max-h-48 rounded mb-2 border border-black/10" />
+                    <img src={msg.dataUri} alt="media" className="max-h-64 max-w-full rounded-md mb-2 border border-black/10" />
                   )}
 
-                  {/* Content */}
+                  {/* Media: Audio */}
+                  {msg.mediaType === 'audio' && msg.dataUri && (
+                    <div className="mb-2">
+                      <audio controls src={msg.dataUri} className="max-w-full">
+                        Your browser does not support the audio element.
+                      </audio>
+                    </div>
+                  )}
+
+                  {/* Media: Documents (PDF/XLS/XLSX) */}
+                  {msg.mediaType === 'document' && msg.dataUri && (
+                    <div className="flex items-center gap-3 mb-2 p-2 bg-black/10 rounded-lg border border-white/10">
+                      <div className="px-2 py-1 text-xs rounded bg-tem-accent/20 border border-tem-accent/30 text-tem-accent font-mono">
+                        {msg.mimeType === 'application/pdf' ? 'PDF' :
+                         msg.mimeType === 'application/vnd.ms-excel' ? 'XLS' :
+                         msg.mimeType === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ? 'XLSX' : 'FILE'}
+                      </div>
+                      <a
+                        href={msg.dataUri}
+                        download={msg.fileName || 'document'}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-tem-accent hover:text-tem-accent-soft underline text-sm truncate max-w-[200px]"
+                      >
+                        {msg.fileName || 'Download'}
+                      </a>
+                    </div>
+                  )}
+
+                  {/* Content (text/caption) */}
                   {msg.content && <RichText text={msg.content} />}
 
                   {/* Action Draft UI */}
